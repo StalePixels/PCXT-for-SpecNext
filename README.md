@@ -72,7 +72,7 @@ The keyboard and the mouse share the Next's PS/2 socket. The Next's `ps2` settin
 ## Buttons
 
 - A short press of RESET restarts the PC. Hold RESET for a second and release it to go back to the Next.
-- DRIVE opens the menu, with Reset core, Exit to Next and About.
+- DRIVE opens the menu, with Resume, Reset core, Exit to Next and About. DRIVE again closes it.
 
 ## Licence
 

@@ -24,6 +24,7 @@ git clone --recurse-submodules https://github.com/StalePixels/PCXT-for-SpecNext.
 | `rtl/` | The PC. `config.vh` has the build options |
 | `boot/` | The ROM that starts FreeDOS from the SD card, and the script that writes the ROM files |
 | `dos/` | The script that makes the FreeDOS zip for the SD card |
+| `spun/` | The script that makes the package for SPUN, the Next's package manager |
 | `docs/` | `design.md`: the limits of the design, with the reasons |
 | `framework/` | Submodule with the shell, never edited here |
 | `upstream/` | Submodules, never edited here |
@@ -59,6 +60,10 @@ The core's folder on the card is `/machines/pcxt/`. Copy the contents of `core/b
 `dos/build.py` makes `build/dos/freedos.zip`. Extract it into the root of the card, and the PC starts FreeDOS from it. `boot/README.md` says which cards the PC can start from, and `dos/README.md` says what is in the zip.
 
 DOS can write to every file on the card, the Next's own files included. Use a copy of your card.
+
+### SPUN
+
+`spun/build.py` makes `build/spun/pcxt-<version>.zip` from `core/build/out/` and the FreeDOS zip. In the package the core is in `pcxt.core/`, which SPUN installs to `/machines/pcxt/`. The FreeDOS zip is `bootdrive.zip`. It stays in the install directory, `/home/pcxt/`, and the user extracts it into the root of the card.
 
 ## Keyboard and mouse
 

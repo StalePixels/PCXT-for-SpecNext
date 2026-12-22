@@ -2,22 +2,35 @@
 // display and the CPU.
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Runs at 100 MHz. Every output pin comes from a register.
+// Runs at 100 MHz and decides who goes next. The shell's SRAM port has the pins
+// and their timing. A read takes 30 ns and a write 40 ns.
 //
-//   Read slot,  30 ns   address and output enable on; data taken at the end
-//   Write slot, 40 ns   10 ns address setup, 20 ns write enable low, 10 ns hold
+// The port:
 //
-// A slot that has started always finishes, also when a reset comes. After a write slot, a read slot
-// turns its output enable on 10 ns late, so that the FPGA has released the
-// data pins before the SRAM drives them. A write slot drives the data pins
-// 10 ns after its start for the same reason.
+//   sram_ready   1 when a request at this clk edge starts an access
+//   sram_req     start an access with sram_we, sram_addr, sram_be, sram_wdata
+//   sram_done    high for one clk period when an access has ended. sram_rdata
+//                is valid with it.
+//
+// sram_ready comes in the last clk period of an access, and sram_done in the
+// one after it. That can be the first period of the next access, so sram_done
+// belongs to the owner of one period ago.
+//
+// An access that has started always finishes, also when a reset comes.
 //
 // Display timing. The CGA raises vid_fetch every 16 clk_vga periods, which is
 // 56 clk periods, and changes vid_a on the same edge. It takes the character
-// two clk_vga periods (70 ns) after that edge. vid_q is ready within 50 ns:
-// at most 10 ns to sample vid_fetch, 10 ns to reach the pins, 30 ns to read.
-// To keep the pins free at that moment, no CPU slot starts in the 40 ns before
-// the next fetch is due, or before the first fetch.
+// two clk_vga periods (70 ns) after that edge. The longest way there:
+//
+//   10 ns   sample vid_fetch
+//   10 ns   the address reaches the pad registers
+//   30 ns   read
+//   10 ns   the port gives the word on
+//   -----
+//   60 ns   vid_q is ready, 10 ns before the CGA takes it
+//
+// To keep the port free at that moment, no CPU access starts in the 40 ns
+// before the next fetch is due, or before the first fetch.
 
 `default_nettype none
 
@@ -39,37 +52,27 @@ module sram_arbiter (
     input  wire [20:0] cpu_a,
     input  wire [7:0]  cpu_d,
     output reg  [15:0] cpu_q,       // the word that holds the byte, held until the next CPU read
-    output reg         cpu_done,    // this command's slot has finished; cleared when the command ends
+    output reg         cpu_done,    // this command's access has ended; cleared when the command ends
 
-    // SRAM pins
-    output reg  [19:0] sram_a,
-    output reg  [15:0] sram_dout,
-    output reg         sram_doe,
-    input  wire [15:0] sram_din,
-    output reg  [3:0]  sram_ce4_n,
-    output reg         sram_ce_n,
-    output reg         sram_lb_n,
-    output reg         sram_ub_n,
-    output reg         sram_oe_n,
-    output reg         sram_we_n
+    // SRAM port
+    input  wire        sram_ready,
+    output wire        sram_req,
+    output wire        sram_we,
+    output wire [19:0] sram_addr,   // word address
+    output wire [1:0]  sram_be,     // write byte enables
+    output wire [15:0] sram_wdata,
+    input  wire        sram_done,
+    input  wire [15:0] sram_rdata
 );
 
-    initial begin
-        sram_doe   = 1'b0;
-        sram_ce4_n = 4'b1111;
-        sram_ce_n  = 1'b1;
-        sram_oe_n  = 1'b1;
-        sram_we_n  = 1'b1;
-    end
-
-    // The last clk edge at which a CPU slot can start is 52 edges after the
-    // start of a display slot. since_vid is 51 when that edge arrives.
+    // The last clk edge at which a CPU access can start is 52 edges after the
+    // start of a display access. since_vid is 51 when that edge arrives.
     localparam [5:0] LAST_START = 6'd51;
 
     // ---- Requests --------------------------------------------------------
 
-    reg vid_s;
-    reg vid_seen;
+    reg vid_s    = 1'b0;
+    reg vid_seen = 1'b0;
     always @(posedge clk)
         if (reset) begin
             vid_s    <= 1'b0;
@@ -83,39 +86,37 @@ module sram_arbiter (
     reg [20:0] cpu_a_r;
     reg [7:0]  cpu_d_r;
     reg        cpu_wr_r;
-    reg        cpu_busy;        // a command is held in the registers above
-    reg        cpu_started;     // and its slot has started
-    reg        cpu_armed;       // the command line has been idle since that command
+    reg        cpu_busy    = 1'b0;  // a command is held in the registers above
+    reg        cpu_started = 1'b0;  // and its access has started
+    reg        cpu_armed   = 1'b0;  // the command line has been idle since that command
     wire       cpu_cmd = cpu_rd | cpu_wr;
 
-    // ---- Slots -----------------------------------------------------------
+    // ---- Accesses --------------------------------------------------------
 
-    localparam [1:0] IDLE = 2'd0, VIDEO = 2'd1, CPU_READ = 2'd2, CPU_WRITE = 2'd3;
+    reg       owner_vid   = 1'b0;   // the access in progress is the display's
+    reg       owner_vid_d = 1'b0;   // and one clk period ago
+    reg [5:0] since_vid   = 6'd63;
 
-    reg [1:0] slot      = IDLE;
-    reg [1:0] step      = 2'd0;
-    reg [5:0] since_vid = 6'd63;
-
-    wire slot_end  = (slot == CPU_WRITE) ? (step == 2'd3) :
-                     (slot != IDLE) && (step == 2'd2);
-    wire pins_free = (slot == IDLE) | slot_end;
-    wire cpu_start = pins_free & ~vid_start & cpu_busy & ~cpu_started &
+    wire cpu_start = sram_ready & ~vid_start & cpu_busy & ~cpu_started &
                      (since_vid <= LAST_START);
-    wire cpu_end   = slot_end & (slot != VIDEO);
+    wire vid_end   = sram_done & owner_vid_d;
+    wire cpu_end   = sram_done & ~owner_vid_d;
 
-    // A reset clears the requests above, so no slot starts while it lasts.
+    assign sram_req   = vid_start | cpu_start;
+    assign sram_we    = ~vid_start & cpu_wr_r;
+    assign sram_addr  = vid_start ? vid_a : cpu_a_r[20:1];
+    assign sram_be    = {cpu_a_r[0], ~cpu_a_r[0]};
+    assign sram_wdata = {cpu_d_r, cpu_d_r};
+
+    // A reset clears the requests above, so no access starts while it lasts.
     always @(posedge clk) begin
-        step <= step + 2'd1;
+        owner_vid_d <= owner_vid;
         if (since_vid != 6'd63)
             since_vid <= since_vid + 6'd1;
-        if (pins_free) begin
-            step <= 2'd0;
-            slot <= IDLE;
-            if (vid_start) begin
-                slot      <= VIDEO;
+        if (sram_ready & sram_req) begin
+            owner_vid <= vid_start;
+            if (vid_start)
                 since_vid <= 6'd0;
-            end else if (cpu_start)
-                slot <= cpu_wr_r ? CPU_WRITE : CPU_READ;
         end
     end
 
@@ -153,50 +154,11 @@ module sram_arbiter (
         end
 
     always @(posedge clk) begin
-        if (slot_end && slot == VIDEO)
-            vid_q <= sram_din;
-        if (slot_end && slot == CPU_READ)
-            cpu_q <= sram_din;
+        if (vid_end)
+            vid_q <= sram_rdata;
+        if (cpu_end && !cpu_wr_r)
+            cpu_q <= sram_rdata;
     end
-
-    // ---- Pins ------------------------------------------------------------
-
-    always @(posedge clk)
-        if (pins_free) begin
-            sram_doe  <= 1'b0;
-            sram_we_n <= 1'b1;
-            if (vid_start) begin
-                sram_a     <= vid_a;
-                sram_ce4_n <= vid_a[20] ? 4'b0011 : 4'b1100;
-                sram_ce_n  <= 1'b0;
-                sram_lb_n  <= 1'b0;
-                sram_ub_n  <= 1'b0;
-                sram_oe_n  <= (slot == CPU_WRITE);
-            end else if (cpu_start) begin
-                sram_a     <= cpu_a_r[20:1];
-                sram_dout  <= {cpu_d_r, cpu_d_r};
-                sram_ce_n  <= 1'b0;
-                if (cpu_wr_r) begin
-                    sram_ce4_n <= ~(4'b0001 << {cpu_a_r[20], cpu_a_r[0]});
-                    sram_lb_n  <= cpu_a_r[0];
-                    sram_ub_n  <= ~cpu_a_r[0];
-                    sram_oe_n  <= 1'b1;
-                end else begin
-                    sram_ce4_n <= cpu_a_r[20] ? 4'b0011 : 4'b1100;
-                    sram_lb_n  <= 1'b0;
-                    sram_ub_n  <= 1'b0;
-                    sram_oe_n  <= (slot == CPU_WRITE);
-                end
-            end else begin
-                sram_ce4_n <= 4'b1111;
-                sram_ce_n  <= 1'b1;
-                sram_oe_n  <= 1'b1;
-            end
-        end else if (slot == CPU_WRITE) begin
-            sram_doe  <= 1'b1;
-            sram_we_n <= (step == 2'd2);
-        end else
-            sram_oe_n <= 1'b0;
 
 endmodule
 

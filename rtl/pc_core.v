@@ -1,56 +1,59 @@
-// PCXT for SpecNext: the PC, with no board or FPGA family code.
+// PCXT for SpecNext: the PC. core_top.vhd puts it on the shell.
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Replaces HW/system.v of PCXT for Spartan-6
 // (https://github.com/spark2k06/PCXT_Xilinx_Spartan_6, GPL-3.0) and is derived
 // from it.
 //
-// clk_100, clk_50 and clk_vga come from one PLL or MMCM. Paths between them
-// are synchronous, and the build must time them.
+// clk_100, clk_50 and clk_vga come from one PLL. Paths between them are
+// synchronous, and the build must time them.
 //
-// Before the CPU starts, a small sequencer reads the settings that the Next
-// firmware left in the SRAM, then tests for memory above 1 MB.
+// Before the CPU starts, start_sequencer prepares the SRAM.
 
 `default_nettype none
 
-module pcxt_system (
+module pc_core (
     input  wire        clk_100,
     input  wire        clk_50,
     input  wire        clk_vga,
     input  wire        reset,
+    input  wire        hold,            // clk_vga: keeps the PC in reset
 
-    output wire [19:0] sram_a,
-    output wire [15:0] sram_dout,
-    output wire        sram_doe,
-    input  wire [15:0] sram_din,
-    output wire [3:0]  sram_ce4_n,
-    output wire        sram_ce_n,
-    output wire        sram_lb_n,
-    output wire        sram_ub_n,
-    output wire        sram_oe_n,
-    output wire        sram_we_n,
+    // SRAM port, clk_100. See sram_arbiter.v.
+    input  wire        sram_ready,
+    output wire        sram_req,
+    output wire        sram_we,
+    output wire [19:0] sram_addr,
+    output wire [1:0]  sram_be,
+    output wire [15:0] sram_wdata,
+    input  wire        sram_done,
+    input  wire [15:0] sram_rdata,
 
-    input  wire        ps2_a_clk_i,
-    output wire        ps2_a_clk_low,
-    input  wire        ps2_a_dat_i,
-    output wire        ps2_a_dat_low,
-    input  wire        ps2_b_clk_i,
-    output wire        ps2_b_clk_low,
-    input  wire        ps2_b_dat_i,
-    output wire        ps2_b_dat_low,
+    input  wire [10:0] key_event,       // clk_vga. See pc_keyboard.v.
+
+    // PS/2 mouse port, asynchronous
+    input  wire        mouse_clk_i,
+    output wire        mouse_clk_low,   // 1 pulls the pin low
+    input  wire        mouse_dat_i,
+    output wire        mouse_dat_low,
 
     output wire        sd_cs_n,
     output wire        sd_sclk,
     output wire        sd_mosi,
     input  wire        sd_miso,
 
-    output wire [5:0]  vga_r,
-    output wire [5:0]  vga_g,
-    output wire [5:0]  vga_b,
-    output wire        vga_hs,
-    output wire        vga_vs,
+    // Display, clk_vga, straight from the CGA
+    output wire [5:0]  cga_r,
+    output wire [5:0]  cga_g,
+    output wire [5:0]  cga_b,
+    output wire        cga_hs,          // active high
+    output wire        cga_vs_n,        // active low
+    output wire        cga_hblank,
+    output wire        cga_vblank,
+    output wire        cga_fetch,       // high in clocks 1 to 3 of every 16
+    output wire        cga_tandy_16,    // Tandy 16-colour graphics
 
-    output wire        audio
+    output reg  [14:0] audio            // clk_vga, offset binary
 );
 
 `include "config.vh"
@@ -73,10 +76,13 @@ module pcxt_system (
     end
 
     // The PC stays in reset for 65536 clocks (1.3 ms), and until the
-    // sequencer below has finished.
+    // sequencer below has finished and hold has gone.
     reg [15:0] reset_count = 16'd0;
     reg        reset_pc    = 1'b1;
-    reg        boot_done   = 1'b0;
+    reg        hold_50     = 1'b1;
+    wire       boot_done;
+    always @(posedge clk_50)
+        hold_50 <= hold;
     always @(posedge clk_50)
         if (rst_50) begin
             reset_count <= 16'd0;
@@ -84,7 +90,7 @@ module pcxt_system (
         end else begin
             if (reset_count != 16'hffff)
                 reset_count <= reset_count + 16'd1;
-            reset_pc <= !(boot_done && reset_count == 16'hffff);
+            reset_pc <= !(boot_done && !hold_50 && reset_count == 16'hffff);
         end
 
     // ---- Clock enables and slow timing signals ---------------------------
@@ -150,10 +156,10 @@ module pcxt_system (
     wire [20:1] vid_a;
     wire [15:0] vid_q;
 
-    reg         boot_rd;
-    reg         boot_wr;
-    reg  [20:0] boot_addr;      // follow boot_op, which moves on only when the
-    reg  [7:0]  boot_data;      // command ends
+    wire        boot_rd;
+    wire        boot_wr;
+    wire [20:0] boot_addr;
+    wire [7:0]  boot_data;
 
     wire [15:0] cpu_q;
     wire        cpu_done;
@@ -183,153 +189,58 @@ module pcxt_system (
         .cpu_d      (cmd_data),
         .cpu_q      (cpu_q),
         .cpu_done   (cpu_done),
-        .sram_a     (sram_a),
-        .sram_dout  (sram_dout),
-        .sram_doe   (sram_doe),
-        .sram_din   (sram_din),
-        .sram_ce4_n (sram_ce4_n),
-        .sram_ce_n  (sram_ce_n),
-        .sram_lb_n  (sram_lb_n),
-        .sram_ub_n  (sram_ub_n),
-        .sram_oe_n  (sram_oe_n),
-        .sram_we_n  (sram_we_n)
+        .sram_ready (sram_ready),
+        .sram_req   (sram_req),
+        .sram_we    (sram_we),
+        .sram_addr  (sram_addr),
+        .sram_be    (sram_be),
+        .sram_wdata (sram_wdata),
+        .sram_done  (sram_done),
+        .sram_rdata (sram_rdata)
     );
 
     // The CPU waits until the slot of its own read or write has finished.
     wire pc_ready = ~(pc_rd | pc_wr) | cpu_done;
 
-    // ---- Settings block and memory test ----------------------------------
+    // ---- Start sequencer -------------------------------------------------
 
-    // The settings block of the Next firmware (core.cfg, config=):
-    //   +1 scandoubler, 0 is 15 kHz    +3 PS/2 mode, 1 swaps the two ports
-    //   +32 path of the core, which starts with /MACHINES/
-    // It is read before the test writes anything. The PC then uses the same
-    // memory, so the settings are taken only once after the FPGA is
-    // configured, and they outlast a reset.
-    //
-    // The test writes two different words above 1 MB before it reads the
-    // first one. Without a chip there, the data pins keep the last value that
-    // was on them, and one of the two words is wrong.
-    localparam [20:0] TEST_A = 21'h100000, TEST_B = 21'h100002;
-    localparam [3:0]  LAST_OP = 4'd12;
+    wire ems_present;
+    wire tandy_bios;
 
-    reg [3:0]  boot_op;
-    reg [15:0] boot_want;
-    reg        boot_ok;         // every compared word so far was right
-    reg        boot_vga;
-    reg        boot_swap;
-    reg        settings_end;
-    reg        ems_present;
-    reg        boot_is_wr;
+    start_sequencer sequencer (
+        .clk         (clk_50),
+        .reset       (rst_50),
+        .rd          (boot_rd),
+        .wr          (boot_wr),
+        .addr        (boot_addr),
+        .data        (boot_data),
+        .q           (cpu_q),
+        .done        (cpu_done),
+        .finished    (boot_done),
+        .ems_present (ems_present),
+        .tandy_bios  (tandy_bios)
+    );
 
-    always @(*) begin
-        boot_is_wr     = 1'b0;
-        boot_data = 8'h00;
-        boot_want      = 16'h0000;
-        case (boot_op)
-            4'd0:    boot_addr = SETTINGS_ADDR;
-            4'd1:    boot_addr = SETTINGS_ADDR | 21'd2;
-            4'd2:    begin boot_addr = SETTINGS_ADDR | 21'd32; boot_want = {"M", "/"}; end
-            4'd3:    begin boot_addr = SETTINGS_ADDR | 21'd34; boot_want = {"C", "A"}; end
-            4'd4:    begin boot_addr = SETTINGS_ADDR | 21'd36; boot_want = {"I", "H"}; end
-            4'd5:    begin boot_addr = SETTINGS_ADDR | 21'd38; boot_want = {"E", "N"}; end
-            4'd6:    begin boot_addr = SETTINGS_ADDR | 21'd40; boot_want = {"/", "S"}; end
-            4'd7:    begin boot_addr = TEST_A;         boot_is_wr = 1'b1; boot_data = 8'ha5; end
-            4'd8:    begin boot_addr = TEST_A | 21'd1; boot_is_wr = 1'b1; boot_data = 8'h5a; end
-            4'd9:    begin boot_addr = TEST_B;         boot_is_wr = 1'b1; boot_data = 8'h5a; end
-            4'd10:   begin boot_addr = TEST_B | 21'd1; boot_is_wr = 1'b1; boot_data = 8'ha5; end
-            4'd11:   begin boot_addr = TEST_A; boot_want = 16'h5aa5; end
-            default: begin boot_addr = TEST_B; boot_want = 16'ha55a; end
-        endcase
-    end
+    // ---- Keyboard and mouse ----------------------------------------------
 
-    wire boot_match = (cpu_q == boot_want);
-
-    always @(posedge clk_50)
-        if (rst_50) begin
-            boot_op      <= 4'd0;
-            boot_rd      <= 1'b0;
-            boot_wr      <= 1'b0;
-            boot_ok      <= 1'b1;
-            boot_vga     <= 1'b0;
-            boot_swap    <= 1'b0;
-            boot_done    <= 1'b0;
-            settings_end <= 1'b0;
-            ems_present  <= 1'b0;
-        end else begin
-            settings_end <= 1'b0;
-            if (settings_end)
-                boot_ok <= 1'b1;
-            if (!boot_done) begin
-                if (!boot_rd && !boot_wr) begin
-                    boot_rd <= !boot_is_wr;
-                    boot_wr <= boot_is_wr;
-                end else if (cpu_done) begin
-                    boot_rd <= 1'b0;
-                    boot_wr <= 1'b0;
-                    boot_op <= boot_op + 4'd1;
-                    case (boot_op)
-                        4'd0:    boot_vga  <= cpu_q[8];
-                        4'd1:    boot_swap <= cpu_q[8];
-                        4'd7, 4'd8, 4'd9, 4'd10: ;
-                        default: boot_ok   <= boot_ok & boot_match;
-                    endcase
-                    if (boot_op == 4'd6)
-                        settings_end <= 1'b1;
-                    if (boot_op == LAST_OP) begin
-                        ems_present <= boot_ok & boot_match;
-                        boot_done   <= 1'b1;
-                    end
-                end
-            end
-        end
-
-    // No reset on purpose: a reset must not lose the settings.
-    reg settings_taken = 1'b0;
-    reg ps2_swap       = 1'b0;
-    reg start_vga      = VIDEO_OPTION;
-    always @(posedge clk_50)
-        if (settings_end && !settings_taken) begin
-            settings_taken <= 1'b1;
-            if (boot_ok) begin
-                ps2_swap  <= boot_swap;
-                start_vga <= boot_vga;
-            end
-        end
-
-    // ---- PS/2 ports ------------------------------------------------------
-
-    (* ASYNC_REG = "TRUE" *) reg ps2_a_clk_meta = 1'b1;
-    (* ASYNC_REG = "TRUE" *) reg ps2_a_clk_sync = 1'b1;
-    (* ASYNC_REG = "TRUE" *) reg ps2_a_dat_meta = 1'b1;
-    (* ASYNC_REG = "TRUE" *) reg ps2_a_dat_sync = 1'b1;
-    (* ASYNC_REG = "TRUE" *) reg ps2_b_clk_meta = 1'b1;
-    (* ASYNC_REG = "TRUE" *) reg ps2_b_clk_sync = 1'b1;
-    (* ASYNC_REG = "TRUE" *) reg ps2_b_dat_meta = 1'b1;
-    (* ASYNC_REG = "TRUE" *) reg ps2_b_dat_sync = 1'b1;
-    reg [3:0] ps2_in   = 4'hf;      // {b clock, b data, a clock, a data}
+    (* ASYNC_REG = "TRUE" *) reg [1:0] mouse_meta = 2'b11;
+    (* ASYNC_REG = "TRUE" *) reg [1:0] mouse_sync = 2'b11;
+    reg [1:0] mouse_in = 2'b11;         // {clock, data}
     always @(posedge clk_50) begin
-        ps2_a_clk_meta <= ps2_a_clk_i;
-        ps2_a_clk_sync <= ps2_a_clk_meta;
-        ps2_a_dat_meta <= ps2_a_dat_i;
-        ps2_a_dat_sync <= ps2_a_dat_meta;
-        ps2_b_clk_meta <= ps2_b_clk_i;
-        ps2_b_clk_sync <= ps2_b_clk_meta;
-        ps2_b_dat_meta <= ps2_b_dat_i;
-        ps2_b_dat_sync <= ps2_b_dat_meta;
+        mouse_meta <= {mouse_clk_i, mouse_dat_i};
+        mouse_sync <= mouse_meta;
         if (pclk_en)
-            ps2_in <= {ps2_b_clk_sync, ps2_b_dat_sync, ps2_a_clk_sync, ps2_a_dat_sync};
+            mouse_in <= mouse_sync;
     end
 
-    wire kbd_clk_in, kbd_dat_in, mouse_clk_in, mouse_dat_in;
-    assign {mouse_clk_in, mouse_dat_in, kbd_clk_in, kbd_dat_in} =
-        ps2_swap ? {ps2_in[1:0], ps2_in[3:2]} : ps2_in;
+    wire mouse_clk_out;
+    wire mouse_dat_out;
+    assign mouse_clk_low = ~mouse_clk_out;
+    assign mouse_dat_low = ~mouse_dat_out;
 
-    wire kbd_clk_out, kbd_dat_out, mouse_clk_out, mouse_dat_out;
-    assign ps2_a_clk_low = ps2_swap ? ~mouse_clk_out : ~kbd_clk_out;
-    assign ps2_a_dat_low = ps2_swap ? ~mouse_dat_out : ~kbd_dat_out;
-    assign ps2_b_clk_low = ps2_swap ? ~kbd_clk_out   : ~mouse_clk_out;
-    assign ps2_b_dat_low = ps2_swap ? ~kbd_dat_out   : ~mouse_dat_out;
+    reg [10:0] key_event_50 = 11'd0;    // clk_vga to clk_50
+    always @(posedge clk_50)
+        key_event_50 <= key_event;
 
     // ---- SD card ---------------------------------------------------------
 
@@ -392,12 +303,10 @@ module pcxt_system (
     wire        speaker_out;
     wire [15:0] adlib_out;
     wire [7:0]  tandy_out;
-    wire [5:0]  cga_r, cga_g, cga_b;
-    wire        cga_hs, cga_vs;
 
     // Peripherals.v lists the ports that carry other signals than their names
-    // say: port_a_out, port_c_out, port_c_io, ioctl_addr, ioctl_data and
-    // btn_green_n_i.
+    // say: port_a_out, port_c_out, port_c_io, ioctl_index, ioctl_addr and
+    // ioctl_data.
     CHIPSET chipset (
         .clock                           (clk_50),
         .cpu_clock                       (clk_cpu),
@@ -419,9 +328,9 @@ module pcxt_system (
         .VGA_G                           (cga_g),
         .VGA_B                           (cga_b),
         .VGA_HSYNC                       (cga_hs),
-        .VGA_VSYNC                       (cga_vs),
-        .VGA_HBlank                      (),
-        .VGA_VBlank                      (),
+        .VGA_VSYNC                       (cga_vs_n),
+        .VGA_HBlank                      (cga_hblank),
+        .VGA_VBlank                      (cga_vblank),
         .address                         (),
         .address_ext                     (20'hfffff),
         .address_direction               (),
@@ -458,12 +367,12 @@ module pcxt_system (
         .port_c_in                       ({4'd0, port_b_out[3] ? dip_switches[7:4] : dip_switches[3:0]}),
         .port_c_out                      (vid_a[16:9]),
         .port_c_io                       ({pc_rd, pc_wr, vid_fetch, vid_att, vid_a[20:17]}),
-        .ps2_clock                       (kbd_clk_in),
-        .ps2_data                        (kbd_dat_in),
-        .ps2_clock_out                   (kbd_clk_out),
-        .ps2_data_out                    (kbd_dat_out),
-        .ps2_mouseclk_in                 (mouse_clk_in),
-        .ps2_mousedat_in                 (mouse_dat_in),
+        .ps2_clock                       (1'b1),
+        .ps2_data                        (1'b1),
+        .ps2_clock_out                   (),
+        .ps2_data_out                    (),
+        .ps2_mouseclk_in                 (mouse_in[1]),
+        .ps2_mousedat_in                 (mouse_in[0]),
         .ps2_mouseclk_out                (mouse_clk_out),
         .ps2_mousedat_out                (mouse_dat_out),
         .joy_opts                        (5'd0),
@@ -475,11 +384,11 @@ module pcxt_system (
         .jtopl2_snd_e                    (adlib_out),
         .adlibhide                       (1'b0),
         .tandy_snd_e                     (tandy_out),
-        .tandy_16_gfx                    (),
+        .tandy_16_gfx                    (cga_tandy_16),
         .ioctl_download                  (1'b0),
-        .ioctl_index                     (8'd0),
+        .ioctl_index                     ({7'd0, tandy_bios}),
         .ioctl_wr                        (1'b0),
-        .ioctl_addr                      ({17'd0, cmd_addr[0] ? cpu_q[15:8] : cpu_q[7:0]}),
+        .ioctl_addr                      ({6'd0, key_event_50, cmd_addr[0] ? cpu_q[15:8] : cpu_q[7:0]}),
         .ioctl_data                      (vid_att ? vid_q[15:8] : vid_q[7:0]),
         .clk_uart                        (cen_uart),
         .uart_rx                         (1'b1),
@@ -499,16 +408,11 @@ module pcxt_system (
         .SRAM_WE_n                       (),
         .ems_enabled                     (ems_present),
         .ems_address                     (2'b00),           // C0000h
-        .btn_green_n_i                   (start_vga == VIDEO_OPTION),
+        .btn_green_n_i                   (1'b1),
         .btn_yellow_n_i                  (1'b1)
     );
 
-    // ---- Video -----------------------------------------------------------
-
-    reg [19:0] vga_out = 20'd0;
-    always @(posedge clk_vga)
-        vga_out <= {cga_r, cga_g, cga_b, cga_hs, cga_vs};
-    assign {vga_r, vga_g, vga_b, vga_hs, vga_vs} = vga_out;
+    assign cga_fetch = vid_fetch;
 
     // ---- Audio -----------------------------------------------------------
 
@@ -519,7 +423,6 @@ module pcxt_system (
     reg        speaker_r;
     reg [16:0] mix;
     reg [14:0] sample_50;
-    reg [14:0] sample;          // clk_50 to clk_vga
     always @(posedge clk_50) begin
         adlib_r   <= adlib_out;
         tandy_r   <= tandy_out[6:0];
@@ -528,16 +431,8 @@ module pcxt_system (
         sample_50 <= (mix[16:14] == 3'b000 || mix[16:14] == 3'b111) ? {~mix[14], mix[13:0]} : {15{~mix[16]}};
     end
 
-    // One-bit delta-sigma. level follows the average of the output.
-    reg  [31:0] level = 32'd0;
-    wire        audio_bit = (level[31:17] < sample);
-    reg         audio_r = 1'b0;
-    always @(posedge clk_vga) begin
-        sample  <= sample_50;
-        level   <= level - {7'd0, level[31:7]} + {6'd0, audio_bit, 25'd0};
-        audio_r <= audio_bit;
-    end
-    assign audio = audio_r;
+    always @(posedge clk_vga)       // clk_50 to clk_vga
+        audio <= sample_50;
 
 endmodule
 

@@ -1,0 +1,11 @@
+# PCXT for SpecNext: the PC's own timing on the KS1 (Issue 2). The shell has the
+# pins and the clocks.
+#
+# The display address leaves its clk_vga registers with the fetch signal. The
+# arbiter samples the fetch signal on the next clk_100 edge, 5 ns later at the
+# closest, and the shell's SRAM port loads the address one edge after that. The
+# address therefore has 15 ns.
+NET "clk_core<0>" TNM_NET = FFS "TNM_FF_VGA";
+INST "*sram/pin_a*" TNM = "TNM_SRAM_A";
+INST "*sram/*pin_ce_n*" TNM = "TNM_SRAM_A";
+TIMESPEC "TS_VIDEO_A" = FROM "TNM_FF_VGA" TO "TNM_SRAM_A" 15 ns;

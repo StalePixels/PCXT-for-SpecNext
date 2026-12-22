@@ -4,20 +4,20 @@
 // (https://github.com/spark2k06/PCXT_Xilinx_Spartan_6), with the same module
 // name and ports, so that the upstream Chipset.v can use it.
 //
-// The SRAM arbiter is outside, in pcxt_system, because Chipset.v passes down
+// The SRAM arbiter is outside, in pc_core, because Chipset.v passes down
 // no 100 MHz clock. The CPU side uses the SRAM_* ports. Chipset.v has no ports
 // for the display side, so it uses ports that this PC has no other use for:
 //
 //   SRAM_ADDR, SRAM_DATA              CPU address and write data, always driven
 //   ioctl_addr[7:0]                   CPU read data
+//   ioctl_addr[18:8]                  key event for pc_keyboard
+//   ioctl_index[0]                    1 for a Tandy BIOS in the SRAM, (a level)
 //   port_c_io[7], port_c_io[6]        CPU read and write commands
 //   port_c_io[5]                      display fetch, on clk_vga_cga
 //   port_c_io[4]                      1 for the attribute byte of the fetch
 //   {port_c_io[3:0], port_c_out, port_a_out}
 //                                     display address, bits 20:1
 //   ioctl_data                        display byte from the SRAM
-//   btn_green_n_i                     0 starts the display in the scan rate
-//                                     that VIDEO_OPTION does not name
 //
 // The CPU waits for the SRAM through io_channel_ready of Chipset.v.
 //
@@ -89,7 +89,7 @@ module PERIPHERALS (
 	output	wire	[7:0]			port_c_io,
 	input		wire					ps2_clock,
 	input		wire					ps2_data,
-	output	reg					ps2_clock_out,
+	output	wire					ps2_clock_out,
 	output	wire					ps2_data_out,
    input    wire              ps2_mouseclk_in,
    input    wire              ps2_mousedat_in,
@@ -133,7 +133,7 @@ module PERIPHERALS (
 `include "config.vh"
 
 	parameter ps2_over_time = 16'd1000;
-	wire tandy_video;
+	wire tandy_video = ioctl_index[0];
 	wire grph_mode;
 	wire hres_mode;
 	assign tandy_16_gfx = (tandy_video & grph_mode) & hres_mode;
@@ -141,9 +141,8 @@ module PERIPHERALS (
 	wire CGA_VRAM_ENABLE;
 	wire [18:0] CGA_VRAM_ADDR;
 	wire turbo_mode;
-   wire swap_video;
 
-	// A display fetch does not hold the CPU. pcxt_system makes the CPU wait
+	// A display fetch does not hold the CPU. pc_core makes the CPU wait
 	// for its own SRAM access only.
 	assign cga_vram_rdy = 1'b1;
 
@@ -308,13 +307,11 @@ module PERIPHERALS (
 		.port_c_out(),
 		.port_c_io()
 	);
-	wire ps2_send_clock;
 	wire keybord_irq;
 	wire [7:0] keycode;
 	wire [7:0] tandy_keycode;
 	wire prev_ps2_reset;
 	reg prev_ps2_reset_n;
-	wire lock_recv_clock;
 	wire clear_keycode = port_b_out[7];
 	wire ps2_reset_n = (~tandy_video ? port_b_out[6] : 1'b1);
 	always @(posedge clock or posedge reset)
@@ -322,33 +319,20 @@ module PERIPHERALS (
 			prev_ps2_reset_n <= 1'b0;
 		else
 			prev_ps2_reset_n <= ps2_reset_n;
-	KFPS2KB_direct u_KFPS2KB(
+	pc_keyboard keyboard(
 		.clock(clock),
-		.peripheral_clock(peripheral_clock),
 		.reset(reset),
-		.device_clock(ps2_clock | lock_recv_clock),
 		.reset_keybord(~prev_ps2_reset_n & ps2_reset_n),
-		.device_data(ps2_data),
+		.enable(ps2_reset_n),
+		.clear_keycode(clear_keycode),
+		.key_event(ioctl_addr[18:8]),
 		.irq(keybord_irq),
 		.keycode(keycode),
-		.clear_keycode(clear_keycode),
-		.swap_video(swap_video),
-		.turbo_mode(turbo_mode),		
-		.initial_video(VIDEO_OPTION),
-		.initial_turbo(TURBO_MODE)
-		
+		.turbo_mode(turbo_mode)
 	);
-	KFPS2KB_Send_Data u_KFPS2KB_Send_Data(
-		.clock(clock),
-		.peripheral_clock(peripheral_clock),
-		.reset(reset),
-		.device_clock(ps2_clock),
-		.device_clock_out(ps2_send_clock),
-		.device_data_out(ps2_data_out),
-		.sending_data_flag(lock_recv_clock),
-		.send_request(1'b0),
-		.send_data(8'hff)
-	);
+
+	assign ps2_clock_out = 1'b1;
+	assign ps2_data_out = 1'b1;
 
 	Tandy_Scancode_Converter u_Tandy_Scancode_Converter(
 		.clock(clock),
@@ -358,12 +342,6 @@ module PERIPHERALS (
 		.convert_data(tandy_keycode)
 	);
 
-	always @(posedge clock or posedge reset)
-		if (reset)
-			ps2_clock_out = 1'b1;
-		else
-			ps2_clock_out = ~((keybord_irq | ~ps2_send_clock) | ~ps2_reset_n);
-	
 `ifdef SOUND_ADLIB
 	wire [7:0] jtopl2_dout;
 	wire [7:0] opl32_data;
@@ -580,13 +558,10 @@ module PERIPHERALS (
 		.blue(VGA_B)
 	);
 	wire isa_op_enable;
-	wire scandoubler;
 	wire hsync;
-	wire dbl_hsync;
 	wire [3:0] video;
-	wire [3:0] dbl_video;
-	assign VGA_HSYNC = scandoubler ? dbl_hsync : hsync;
-	assign video_cga = scandoubler ? dbl_video : video;
+	assign VGA_HSYNC = hsync;
+	assign video_cga = video;
 
 	cga cga1(
 		.clk(clk_vga_cga),
@@ -605,13 +580,13 @@ module PERIPHERALS (
 		.vram_enable(CGA_VRAM_ENABLE),
 		.vram_addr(CGA_VRAM_ADDR),
 		.hsync(hsync),
-		.dbl_hsync(dbl_hsync),
+		.dbl_hsync(),
 		.hblank(VGA_HBlank),
 		.vsync(VGA_VSYNC),
 		.vblank(VGA_VBlank),
 		.de_o(de_o),
 		.video(video),
-		.dbl_video(dbl_video),
+		.dbl_video(),
 		.splashscreen(splashscreen),
 		.thin_font(thin_font),
 		.tandy_video(tandy_video_vga),
@@ -620,30 +595,7 @@ module PERIPHERALS (
 		.isa_op_enable(isa_op_enable)
 	);
 	
-`ifdef PHISICAL_BUTTONS
-
-	button_status turbo_status (
-		.clk(clock),
-		.reset(reset),
-		.button(~btn_yellow_n_i),
-		.status(turbo),
-		.initial_status(TURBO_MODE)
-	);
-	
-	button_status scandoubler_status (
-		.clk(clock),
-		.reset(reset),
-		.button(~btn_green_n_i),
-		.status(scandoubler),
-		.initial_status(VIDEO_OPTION)
-	);
-	
-`else
-
-	assign scandoubler = swap_video ^ ~btn_green_n_i;
 	assign turbo = turbo_mode;
-
-`endif
 
 	always @(posedge clock) begin
 		CGA_CRTC_OE_1 <= CGA_CRTC_OE_vga;
@@ -678,19 +630,19 @@ module PERIPHERALS (
 	wire [19:0] cga_crtc = {6'b10111, CGA_VRAM_ADDR[14:0]};
 
 	defparam cga1.BLINK_MAX = 24'd4772727;
-	wire [7:0] bios_cpu_dout;
-	wire [7:0] xtide_cpu_dout;
 	wire [7:0] ram_cpu_dout;
 
-	// CPU access to the SRAM. The two ROMs answer from block RAM, so their
-	// addresses make no SRAM access.
-	wire sram_select = ~ram_select_n && xtide_select_n && bios_8kb_select_n;
+	// CPU access to the SRAM. The two ROMs are in it too, and refuse every write.
+	// The check is on the SRAM address, because the Tandy page registers can map
+	// a write to B8000h into the ROM areas.
+	wire sram_select = ~ram_select_n;
+	wire sram_rom_area = (SRAM_ADDR[20:14] == 7'b0111011) || (SRAM_ADDR[20:13] == 8'b01111111);
 	reg tandy_16_gfx_cpu;
 	always @(posedge clock)
 		tandy_16_gfx_cpu <= tandy_16_gfx;
 	assign SRAM_ADDR = ((tandy_16_gfx_cpu && ~cga_chip_select_n) && ~latch_address[20] ? tandy_processor : latch_address);
 	wire sram_read = sram_select && ~memory_read_n;
-	wire sram_write = sram_select && ~memory_write_n;
+	wire sram_write = sram_select && ~memory_write_n && ~sram_rom_area;
 	assign SRAM_WE_n = ~sram_write;
 	assign SRAM_DATA = internal_data_bus;
 	assign ram_cpu_dout = ioctl_addr[7:0];
@@ -700,39 +652,6 @@ module PERIPHERALS (
 	assign port_c_io = {sram_read, sram_write, CGA_VRAM_ENABLE, cga_vram_att, display_address[20:17]};
 	assign port_c_out = display_address[16:9];
 	assign port_a_out = display_address[8:1];
-
-	bram #(.AW(13), .filename(`ROM_BIOS)) bios
-	(
-		.clka(clock),
-		.ena(~bios_8kb_select_n),
-		.douta(bios_cpu_dout),
-
-`ifdef BIOS_WRITABLE
-		.wea(~memory_write_n),
-`else
-		.wea(1'b0),
-`endif
-
-		.addra(address[12:0]),
-		.dina(internal_data_bus),
-		.istandy(tandy_video)
-	);
-	
-	bram #(.AW(14), .filename(`XTIDE_BIOS)) xtide
-	(
-		.clka(clock),
-		.ena(~xtide_select_n),
-
-`ifdef BIOS_WRITABLE
-		.wea(~memory_write_n),
-`else
-		.wea(1'b0),
-`endif
-
-		.addra(address[13:0]),
-		.dina(internal_data_bus),		
-		.douta(xtide_cpu_dout)
-	);
 
     //
     // XT2IDE
@@ -860,14 +779,6 @@ module PERIPHERALS (
 		else if (CGA_CRTC_OE_2) begin
 			data_bus_out_from_chipset <= 1'b1;
 			data_bus_out <= CGA_CRTC_DOUT_2;
-		end
-		else if (~xtide_select_n && ~memory_read_n) begin
-			data_bus_out_from_chipset <= 1'b1;
-			data_bus_out <= xtide_cpu_dout;
-		end
-		else if (~bios_8kb_select_n && ~memory_read_n) begin
-			data_bus_out_from_chipset <= 1'b1;
-			data_bus_out <= bios_cpu_dout;
 		end
 		else if ((~ram_select_n || ~bios_select_n) && ~memory_read_n) begin
 			data_bus_out_from_chipset <= 1'b1;

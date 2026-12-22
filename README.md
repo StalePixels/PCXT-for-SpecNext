@@ -8,50 +8,72 @@ An 8088 PC/XT core for the ZX Spectrum Next. One source tree builds it for all t
 | KS2 (Issue 4) | `xc7a15tcsg324-1` | Vivado 2022.2 | `core2.bit` |
 | KS3 (Issue 5) | `xc7a35tcsg324-2` | Vivado 2022.2 | `core3.bit` |
 
-The PC reads and writes the whole SD card by sector, and shares the card's FAT32 filesystem with the Next.
+The core has an 8088, CGA graphics, a PC speaker, AdLib and Tandy sound, a serial mouse on COM1, EMS memory on a board with 2 MB, and a hard disk. The disk is the Next's SD card. The PC reads and writes the whole card by sector, and shares the card's FAT32 filesystem with the Next.
+
+The PC runs on the shell of the StalePixels FPGA Framework. The shell gives it VGA, HDMI, the keyboards, the mouse port, the SRAM, the SD card and the menu. Sound goes to the analogue output, not to HDMI.
 
 ## Source
 
 ```
-git clone --recurse-submodules git@github.com:Xalior/PCXT-for-SpecNext.git
+git clone --recurse-submodules git@github.com:StalePixels/PCXT-for-SpecNext.git
 ```
 
 | Folder | Contents |
 |---|---|
-| `rtl/` | The PC, shared by all boards. `files.txt` is the one source list, and `config.vh` has the build options |
-| `family/` | Clocks and the reboot to the Next, for Spartan-6 and for Artix-7 |
-| `boards/` | The top level, pin file and build script of each board |
-| `boot/` | The ROM that starts FreeDOS from the SD card |
+| `core/` | `core.ini`, the build description with the source list, and the timing constraints of the PC |
+| `rtl/` | The PC. `config.vh` has the build options |
+| `boot/` | The ROM that starts FreeDOS from the SD card, and the script that writes the ROM files |
 | `dos/` | The script that makes the FreeDOS zip for the SD card |
-| `machines/pcxt/` | `core.cfg`, for the core's folder on the SD card |
+| `docs/` | `design.md`: the limits of the design, with the reasons |
+| `framework/` | Submodule with the shell, never edited here |
 | `upstream/` | Submodules, never edited here |
 
-`upstream/pcxt` is [PCXT for Spartan-6](https://github.com/spark2k06/PCXT_Xilinx_Spartan_6). A file that needs a change for the Next has its own version in `rtl/` or `family/`, and the build uses that one.
+`upstream/pcxt` is [PCXT for Spartan-6](https://github.com/spark2k06/PCXT_Xilinx_Spartan_6). A file that needs a change for the Next has its own version in `rtl/`, and the build uses that one.
 
 ## Build
 
-Run the script of the board from the top of the repository, with the vendor tool's environment loaded:
+Run these commands from the top of the repository. The first and the last need Python 3. The others need the vendor tool's environment.
 
 ```
-xtclsh boards/ks1/build.tcl
-vivado -mode batch -source boards/ks2/build.tcl
-vivado -mode batch -source boards/ks3/build.tcl
+python3 framework/tools/shelltool.py prepare core
+xtclsh framework/shell/boards/issue2/build.tcl core
+vivado -mode batch -source framework/shell/boards/issue4/build.tcl -tclargs core
+vivado -mode batch -source framework/shell/boards/issue5/build.tcl -tclargs core
+python3 boot/romfiles.py core/build/out
 ```
 
-The bitstream and the reports go to `build/<board>/`. The build fails when timing is not met.
+`core/build/out/` then has everything for the core's folder on the SD card. A build ends with an error when timing is not met. `docs/design.md` says what to do then.
 
 ## SD card
 
-The core's folder on the card is `/machines/pcxt/`. It holds the bitstream of the board and `core.cfg`.
+The core's folder on the card is `/machines/pcxt/`. Copy the contents of `core/build/out/` into it:
+
+| File | Use |
+|---|---|
+| `core.bit`, `core2.bit`, `core3.bit` | The bitstream of the board |
+| `core.cfg` | Tells the Next firmware the name of the core and the ROM files to load |
+| `xtide.bin`, `pcbios.bin` | The PC's two ROMs |
+| `shell.cfg` | The shell's settings for the menu |
 
 `dos/build.py` makes `build/dos/freedos.zip`. Extract it into the root of the card, and the PC starts FreeDOS from it. `boot/README.md` says which cards the PC can start from, and `dos/README.md` says what is in the zip.
 
 DOS can write to every file on the card, the Next's own files included. Use a copy of your card.
 
+## Keyboard and mouse
+
+A PS/2 keyboard and the Next's own keyboard both work, also at the same time. The Pause key of a PS/2 keyboard does nothing.
+
+The Next's own keyboard types what is printed on its keys, for DOS with the US keyboard layout. SYMBOL SHIFT and a key give the symbol on that key. EXTEND is Ctrl and GRAPH is Alt. The README of `framework/` has the full layout, with the function keys, under PC symbols.
+
+F12 changes the speed of the CPU. DOS never sees that key.
+
+The keyboard and the mouse share the Next's PS/2 socket. The Next's `ps2` setting says which of its two ports is which.
+
 ## Buttons
 
-A short press of RESET restarts the PC. Hold RESET for a second and release it to go back to the Next.
+- A short press of RESET restarts the PC. Hold RESET for a second and release it to go back to the Next.
+- DRIVE opens the menu, with Reset core, Exit to Next and About.
 
 ## Licence
 
-GPL-3, the licence of the upstream core. See `LICENSE`.
+GPL-3, the licence of the upstream core. See `LICENSE`. The shell has its own licence, in [`framework/LICENSE`](framework/LICENSE).

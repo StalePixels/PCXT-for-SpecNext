@@ -1,6 +1,6 @@
 # How the PC boots
 
-The PC starts FreeDOS from the FAT32 partition of the Next's SD card. The boot code is in a ROM in the core. The card needs `KERNEL.SYS` in its root folder and no boot code of its own. The ROM never writes to the card.
+The PC starts FreeDOS from the FAT32 partition of the Next's SD card. The boot code is in a ROM of the PC. The card needs `KERNEL.SYS` in its root folder and no boot code of its own. The ROM never writes to the card.
 
 ## What the card needs
 
@@ -17,7 +17,7 @@ The XTIDE BIOS shows its hotkeys for four seconds before the boot. Whatever is c
 
 ## The ROM image
 
-The core has 16 KB of block RAM at EC000h. `xtide_boot.hex` fills it:
+The boot ROM is in a 16 KB ROM at EC000h. `xtide_boot.hex` is its image:
 
 | Address | Size | Content |
 |---|---|---|
@@ -28,11 +28,38 @@ The system BIOS looks for a ROM at every 2 KB from C0000h to FDFFFh. It accepts 
 
 The boot ROM works with these two BIOS images only. The comment at the top of `bootrom.asm` says how it takes over from the XTIDE BIOS.
 
-`boot/build.sh` makes `xtide_boot.hex` again. Run it from the top of the repository. It needs Python 3 and NASM. The FPGA builds need neither, because the image is in the repository.
+`boot/build.sh` makes `xtide_boot.hex` again. Run it from the top of the repository. It needs Python 3 and NASM. A build of the core does not need NASM, because the image is in the repository.
+
+## Where the ROMs come from
+
+The PC has two ROMs, this one and the PC BIOS, 8 KB at FE000h. They are files in the core's folder on the SD card. `boot/romfiles.py` writes them:
+
+| File | Size | Page | PC address |
+|---|---|---|---|
+| `xtide.bin` | 16 KB | 8 | EC000h |
+| `pcbios.bin` | 8 KB | 9 | FE000h |
+
+This is what happens at the start:
+
+1. The Next firmware reads the `resource=` lines of `core.cfg` and loads each file into a 16 KB page of the SRAM. Then it starts the core.
+2. The core copies both files to their PC addresses and checks them, while the PC is in reset.
+3. The shell reads its settings from the SD card and gives the card to the PC. The PC then starts.
+
+The core copies the files only once after the FPGA starts. The PC uses the pages as its own RAM afterwards, so a short RESET keeps the copies and does not read the pages again. No program can write to the two ROM areas.
+
+The check finds a missing file and most damaged ones. The bytes of each file must add up to 0. `xtide.bin` has to start with 55h AAh, and `pcbios.bin` needs a far jump, EAh, at 1FF0h. A sum of one byte misses about one in 256 random errors. When a file is not right, the PC stays in reset and the first line of the screen says so. Look for these causes:
+
+- `core.cfg` is not from this core and has no `resource=` lines.
+- A ROM file is damaged.
+- The core did not start from the Next firmware.
+
+When a file is not on the card at all, the Next firmware shows ERROR and does not start the core.
+
+The pages have to be below 16. The original board has a floating address line, so pages 16 to 31 can lose their contents while the FPGA loads a new core. `core/core.ini` and `rtl/start_sequencer.v` both have the page numbers.
 
 ## The boot sector
 
-`boot32lb86.asm` is FreeDOS's FAT32 LBA boot sector for the 8086. FreeDOS's own version needs a 386. The PC does not need it on an SD card with the boot ROM in the core. It is for a disk that has to boot on an 8088 with only an XTIDE BIOS.
+`boot32lb86.asm` is FreeDOS's FAT32 LBA boot sector for the 8086. FreeDOS's own version needs a 386. The PC does not need it on an SD card with the boot ROM in the PC. It is for a disk that has to boot on an 8088 with only an XTIDE BIOS.
 
 `boot/build.sh` makes it too, as `build/boot/boot32lb86.bin`. The boot sector and the ROM share their FAT32 code, `fat32lba.inc`.
 

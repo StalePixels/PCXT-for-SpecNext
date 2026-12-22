@@ -54,6 +54,7 @@ The core's folder on the card is `/machines/pcxt/`. Copy the contents of `core/b
 | `core.cfg` | Tells the Next firmware the name of the core and the ROM files to load |
 | `xtide.bin`, `pcbios.bin` | The PC's two ROMs |
 | `shell.cfg` | The shell's settings for the menu |
+| `CREDITS.TXT`, `NOTICES.TXT` | The authors and licences of the parts. Keep them with the bitstreams |
 
 `dos/build.py` makes `build/dos/freedos.zip`. Extract it into the root of the card, and the PC starts FreeDOS from it. `boot/README.md` says which cards the PC can start from, and `dos/README.md` says what is in the zip.
 
@@ -76,4 +77,4 @@ The keyboard and the mouse share the Next's PS/2 socket. The Next's `ps2` settin
 
 ## Licence
 
-GPL-3, the licence of the upstream core. See `LICENSE`. The shell has its own licence, in [`framework/LICENSE`](framework/LICENSE).
+GPL-3, the licence of the upstream core. See `LICENSE`. [`boot/CREDITS.TXT`](boot/CREDITS.TXT) names the authors and licences of the parts, and where the PC BIOS and the XTIDE BIOS come from. The shell has its own licence, in [`framework/LICENSE`](framework/LICENSE).

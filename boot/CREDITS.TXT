@@ -1,0 +1,93 @@
+PCXT FOR SPECNEXT: CREDITS AND LICENCES
+
+The core is under the GNU General Public License, version 3. Its source:
+https://github.com/StalePixels/PCXT-for-SpecNext
+
+It is built on PCXT for Spartan-6 by spark2k06, GPL version 3:
+https://github.com/spark2k06/PCXT_Xilinx_Spartan_6
+
+------------------------------------------------------------------------
+ROM files
+
+pcbios.bin   Super PC/Turbo XT BIOS 3.1, 28 October 2017, by Ya'akov Miles
+             and Jon Petrosky (Plasma), unchanged. It comes from the
+             "(c) Anonymous Generic Turbo XT" BIOS. Source and tools:
+             https://www.phatcode.net/downloads.php?id=101
+
+xtide.bin    XTIDE Universal BIOS r625, copyright 2009-2010 by Tomi Tilli
+             and 2011-2023 by the XTIDE Universal BIOS Team, GPL version 2
+             or newer. Source, revision 625:
+             https://www.xtideuniversalbios.org/
+             The last 4 KB are this project's boot ROM, GPL version 2 or
+             newer. It has code from the FreeDOS kernel's boot sector, by
+             Eric Auer, Jon Gentle and others.
+
+------------------------------------------------------------------------
+Parts of the bitstream
+
+MCL86 8088 CPU         Copyright (c) 2020 Ted Fried              MIT
+KFPC-XT chipset        Copyright (c) 2021-2023 kitune-san        MIT
+Serial mouse           Copyright (c) 2022 Antonio Sanchez        MIT
+Graphics Gremlin CGA   Copyright (c) 2021 Eric Schlaepfer        CC BY-SA 4.0
+UM6845R                Copyright (C) 2018 Sorgelig               GPL 2 or newer
+JTOPL AdLib            Jose Tejada Gomez                         GPL 3 or newer
+UART 16750             Sebastian Witt                            LGPL 2.1 or newer
+SN76489 Tandy sound    Copyright (c) 2005, 2006 Arnim Laeuger    BSD, below
+
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+
+The framework that the core runs on has its notices in NOTICES.TXT.
+
+------------------------------------------------------------------------
+MIT licence, for the parts above
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------
+SN76489
+
+Copyright (c) 2005, 2006, Arnim Laeuger (arnim.laeuger@gmx.net)
+
+All rights reserved
+
+Redistribution and use in source and synthezised forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice,
+this list of conditions and the following disclaimer.
+
+Redistributions in synthesized form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+Neither the name of the author nor the names of other contributors may
+be used to endorse or promote products derived from this software without
+specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.

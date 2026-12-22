@@ -4,7 +4,7 @@
 boot/romfiles.py [<folder>]
 
 Writes xtide.bin (16 KB) and pcbios.bin (8 KB) to <folder>, or to build/boot/.
-They go in the core's folder on the SD card, beside core.cfg. The program stops
+CREDITS.TXT goes beside them. They go in the core's folder on the SD card, beside core.cfg. The program stops
 when an image is not one that the core accepts.
 """
 import pathlib
@@ -29,3 +29,5 @@ for name, image, size, mark_at, mark in FILES:
         sys.exit(f"romfiles.py: {image} is not a ROM that the core accepts")
     (out / name).write_bytes(data)
     print(out / name)
+
+(out / "CREDITS.TXT").write_text((TOP / "boot" / "CREDITS.TXT").read_text())

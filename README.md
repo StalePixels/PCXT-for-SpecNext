@@ -15,7 +15,7 @@ The PC runs on the shell of the StalePixels FPGA Framework. The shell gives it V
 ## Source
 
 ```
-git clone --recurse-submodules git@github.com:StalePixels/PCXT-for-SpecNext.git
+git clone --recurse-submodules https://github.com/StalePixels/PCXT-for-SpecNext.git
 ```
 
 | Folder | Contents |

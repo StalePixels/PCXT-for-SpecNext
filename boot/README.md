@@ -68,3 +68,5 @@ Do not run the FreeDOS `SYS` on the SD card. The ROM does not need it, and it re
 ## Licence
 
 The boot sector, the ROM and their shared code are under the GPL, version 2 or newer, as in FreeDOS.
+
+The first 12 KB of `xtide_boot.hex` are the XTIDE Universal BIOS r625, copyright 2009-2010 by Tomi Tilli and 2011-2023 by the XTIDE Universal BIOS Team. It is under the GPL, version 2 or newer. Its source is at <https://www.xtideuniversalbios.org/>, revision 625.

@@ -4,3 +4,6 @@
 [submodule "upstream/freedos-kernel"]
 	path = upstream/freedos-kernel
 	url = https://github.com/FDOS/kernel.git
+[submodule "framework"]
+	path = framework
+	url = git@github.com:StalePixels/next-fpga-framework.git

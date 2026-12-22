@@ -12,11 +12,42 @@ The PC reads and writes the whole SD card by sector, and shares the card's FAT32
 
 ## Source
 
-`upstream/pcxt` is [PCXT for Spartan-6](https://github.com/spark2k06/PCXT_Xilinx_Spartan_6), as a submodule. It is never edited here. A file that needs a change for the Next has its own version in this repository, and the build uses that one.
-
 ```
 git clone --recurse-submodules git@github.com:Xalior/PCXT-for-SpecNext.git
 ```
+
+| Folder | Contents |
+|---|---|
+| `rtl/` | The PC, shared by all boards. `files.txt` is the one source list, and `config.vh` has the build options |
+| `family/` | Clocks and the reboot to the Next, for Spartan-6 and for Artix-7 |
+| `boards/` | The top level, pin file and build script of each board |
+| `boot/` | The ROM that starts FreeDOS from the SD card |
+| `machines/pcxt/` | `core.cfg`, for the core's folder on the SD card |
+| `upstream/` | Submodules, never edited here |
+
+`upstream/pcxt` is [PCXT for Spartan-6](https://github.com/spark2k06/PCXT_Xilinx_Spartan_6). A file that needs a change for the Next has its own version in `rtl/` or `family/`, and the build uses that one.
+
+## Build
+
+Run the script of the board from the top of the repository, with the vendor tool's environment loaded:
+
+```
+xtclsh boards/ks1/build.tcl
+vivado -mode batch -source boards/ks2/build.tcl
+vivado -mode batch -source boards/ks3/build.tcl
+```
+
+The bitstream and the reports go to `build/<board>/`. The build fails when timing is not met.
+
+## SD card
+
+The core's folder on the card is `/machines/pcxt/`. It holds the bitstream of the board and `core.cfg`. `boot/README.md` says what the PC needs on the card to start DOS.
+
+DOS can write to every file on the card, the Next's own files included. Use a copy of your card.
+
+## Buttons
+
+A short press of RESET restarts the PC. Hold RESET for a second and release it to go back to the Next.
 
 ## Licence
 

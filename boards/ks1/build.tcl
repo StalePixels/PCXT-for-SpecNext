@@ -4,7 +4,7 @@
 #   xtclsh boards/ks1/build.tcl [-t cost-table] [source-list]
 #
 # The source list is rtl/files.txt unless another is given. The cost table is
-# the start point of the placer, 1 to 100, and 1 unless another is given. When
+# the start point of the placer, 1 to 100, and 6 unless another is given. When
 # timing is not met, another cost table can give a placement that meets it.
 #
 # Makes the project build/ks1/ise/ks1.xise, runs it to a bitstream, and puts
@@ -14,7 +14,7 @@
 set here    [file normalize [file dirname [info script]]]
 set out_dir [file normalize [file join $here .. .. build ks1]]
 
-set cost_table 1
+set cost_table 6
 if {[lindex $argv 0] eq "-t"} {
    set cost_table [lindex $argv 1]
    set argv [lrange $argv 2 end]

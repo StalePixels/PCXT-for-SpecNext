@@ -23,6 +23,10 @@ file mkdir $out_dir
 create_project $board [file join $out_dir vivado] -part $part
 set_property target_language Verilog [current_project]
 
+# The source list is in compile order. Vivado's own order would let the
+# `default_nettype none of one upstream file reach files that need the default.
+set_property source_mgmt_mode None [current_project]
+
 # Synth 8-7080 reports that the design is too small for parallel synthesis. It
 # is about synthesis run time, not about the design.
 set_msg_config -id {Synth 8-7080} -new_severity INFO

@@ -1,0 +1,3 @@
+[submodule "upstream/pcxt"]
+	path = upstream/pcxt
+	url = https://github.com/spark2k06/PCXT_Xilinx_Spartan_6.git

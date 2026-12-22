@@ -1,3 +1,6 @@
 [submodule "upstream/pcxt"]
 	path = upstream/pcxt
 	url = https://github.com/spark2k06/PCXT_Xilinx_Spartan_6.git
+[submodule "upstream/freedos-kernel"]
+	path = upstream/freedos-kernel
+	url = https://github.com/FDOS/kernel.git

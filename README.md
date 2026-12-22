@@ -22,6 +22,7 @@ git clone --recurse-submodules git@github.com:Xalior/PCXT-for-SpecNext.git
 | `family/` | Clocks and the reboot to the Next, for Spartan-6 and for Artix-7 |
 | `boards/` | The top level, pin file and build script of each board |
 | `boot/` | The ROM that starts FreeDOS from the SD card |
+| `dos/` | The script that makes the FreeDOS zip for the SD card |
 | `machines/pcxt/` | `core.cfg`, for the core's folder on the SD card |
 | `upstream/` | Submodules, never edited here |
 
@@ -41,7 +42,9 @@ The bitstream and the reports go to `build/<board>/`. The build fails when timin
 
 ## SD card
 
-The core's folder on the card is `/machines/pcxt/`. It holds the bitstream of the board and `core.cfg`. `boot/README.md` says what the PC needs on the card to start DOS.
+The core's folder on the card is `/machines/pcxt/`. It holds the bitstream of the board and `core.cfg`.
+
+`dos/build.py` makes `build/dos/freedos.zip`. Extract it into the root of the card, and the PC starts FreeDOS from it. `boot/README.md` says which cards the PC can start from, and `dos/README.md` says what is in the zip.
 
 DOS can write to every file on the card, the Next's own files included. Use a copy of your card.
 

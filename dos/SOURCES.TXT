@@ -1,0 +1,32 @@
+FREEDOS FOR THE PCXT CORE: LICENCES AND SOURCES
+
+COPYING.TXT is the GNU General Public License, version 2.
+
+These programs are under that licence. Each address has the source code.
+
+Kernel 2046 (KERNEL.SYS)
+  https://github.com/FDOS/kernel/releases/download/ke2046/ke2046s.zip
+
+FreeCOM 0.86 (COMMAND.COM)
+  https://github.com/FDOS/freecom/releases/download/com086/
+  freecom-source.zip
+
+CuteMouse 1.9 (CTMOUSE.EXE)
+  https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/dos/mouse/1.9/
+  ctmous19.zip
+
+The other programs have their source in packages at
+  https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/
+  repositories/1.4/base/
+
+  ATTRIB 2.1a       attrib.zip
+  CHOICE 4.4a       choice.zip
+  EDIT 0.9b         edit.zip
+  FIND 3.0b         find.zip
+  MEM 1.12          mem.zip
+  MODE 2015-11-25   mode.zip
+  MORE 4.3a         more.zip
+  XCOPY 1.8b        xcopy.zip
+
+Use!UMBs 2.2 (USE!UMBS.SYS), by Marco van Zwetselaar, is in the public
+domain.

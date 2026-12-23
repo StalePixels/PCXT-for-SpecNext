@@ -2,7 +2,7 @@ PCXT 8088 PC FOR THE ZX SPECTRUM NEXT
 
 An 8088 PC that boots FreeDOS from the Next's SD card.
 
-The PC uses the whole SD card, and DOS can write to every file on it. Make a copy of your card first. The card must be larger than 504 MB.
+The PC uses the Next's own SD card, as drive C. The card must be larger than 504 MB.
 
 1. PUT FREEDOS ON THE CARD
 

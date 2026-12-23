@@ -59,7 +59,7 @@ The core's folder on the card is `/machines/pcxt/`. Copy the contents of `core/b
 
 `dos/build.py` makes `build/dos/freedos.zip`. Extract it into the root of the card, and the PC starts FreeDOS from it. `boot/README.md` says which cards the PC can start from, and `dos/README.md` says what is in the zip.
 
-DOS can write to every file on the card, the Next's own files included. Use a copy of your card.
+DOS runs from the Next's own SD card, as drive C, and sees all the files on it.
 
 ### SPUN
 

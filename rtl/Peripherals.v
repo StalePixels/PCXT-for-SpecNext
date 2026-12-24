@@ -710,7 +710,7 @@ module PERIPHERALS (
 
     KFMMC_DRIVE_IDE #(
         .init_spi_clock_cycle               (8'd150),
-        .normal_spi_clock_cycle             (8'd004)    // 12.5 MHz
+        .normal_spi_clock_cycle             (8'd008)    // 6.25 MHz
     ) u_KFMMC_DRIVE_IDE (
         .clock              (clock),
         .reset              (reset),

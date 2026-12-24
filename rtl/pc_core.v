@@ -244,8 +244,8 @@ module pc_core (
 
     // ---- SD card ---------------------------------------------------------
 
-    // The card changes MISO after SCLK falls, and the chipset takes it 40 ns
-    // after that edge. This one register, close to the pin, takes it at 30 ns.
+    // The card changes MISO after SCLK falls, and the chipset takes it 80 ns
+    // after that edge. This one register, close to the pin, takes it at 70 ns.
     reg sd_miso_r = 1'b1;
     always @(posedge clk_100)
         sd_miso_r <= sd_miso;

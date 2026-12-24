@@ -97,7 +97,7 @@ These pages are part of the PC's RAM. `rtl/start_sequencer.v` takes what it need
 ## SD card
 
 - **Size.** The XTIDE BIOS gives LBA reads only for cards above 504 MB, and the boot ROM needs them. The disk interface has 28-bit sector addresses, so the PC reaches the first 128 GiB of a card.
-- **Clock.** The card's clock is 12.5 MHz. The controller lowers the clock on one 50 MHz edge and the core takes the data 30 ns later. The FPGA's output, the card's 14 ns and the board fit in that time. The next faster rate that the controller can make is 25 MHz. It leaves 20 ns or less, which is not enough.
+- **Clock.** The card's clock is 6.25 MHz. The controller lowers the clock on one 50 MHz edge and the core takes the data 70 ns later. The FPGA's output, the card and the board, with a second card on the same lines, have to fit in that time. The next faster rate that the controller can make is 12.5 MHz. It leaves 30 ns, which is not enough.
 - **Owner.** The shell uses the card first and then gives it to the PC. The PC stays in reset until then. The shell never takes the card back.
 
 ## FreeDOS

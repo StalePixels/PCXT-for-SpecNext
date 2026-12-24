@@ -2,6 +2,12 @@
 
 An 8088 PC/XT core for the ZX Spectrum Next. One source tree builds it for all three boards.
 
+**[The core's page](https://www.stalepixels.com/fpga/pcxt/)** says how to install and use it. On a Next with [SPUN](https://spun.nextbestnetwork.com/catalogue/srufyr):
+
+```
+.spun get srufyr
+```
+
 | Board | FPGA | Toolchain | Bitstream |
 |---|---|---|---|
 | KS1 (Issue 2) | `xc6slx16` | Xilinx ISE 14.7 | `core.bit` |

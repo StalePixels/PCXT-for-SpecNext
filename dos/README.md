@@ -26,7 +26,7 @@ Everything else is in the folder `FREEDOS`:
 | `COMMAND.COM` | The command prompt |
 | `AUTOEXEC.BAT` | Commands that run at each start |
 | `USE!UMBS.SYS` | Makes the RAM from D0000h to EBFFFh available as UMB memory |
-| `CTMOUSE.EXE` | Driver for the serial mouse on COM1 |
+| `CTMOUSE.EXE` | Driver for a PS/2 mouse, or a serial mouse on COM1 |
 | `ATTRIB.COM` | Shows and changes file attributes |
 | `CHOICE.EXE` | Asks for a key in a batch file |
 | `EDIT.EXE`, `EDIT.HLP` | Text editor and its help |

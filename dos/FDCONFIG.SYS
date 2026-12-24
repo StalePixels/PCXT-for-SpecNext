@@ -1,4 +1,6 @@
-; FreeDOS configuration for the PCXT core
+; FreeDOS configuration for the PC cores
+; No wait for F5 or F8 at the start. They work when they are down in time.
+SWITCHES=/F
 ; The RAM from D0000h to EBFFFh is UMB memory
 DEVICE=\FREEDOS\USE!UMBS.SYS D000-EC00
 DOS=UMB

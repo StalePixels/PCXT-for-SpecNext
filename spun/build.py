@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Makes the SPUN package, build/spun/pcxt-<version>.zip.
 
-spun/build.py [<core folder>]
+spun/build.py [<core folder> [<FreeDOS zip>]]
 
 <core folder> has the files for /machines/pcxt, and is core/build/out unless
-another is given. dos/build.py makes the FreeDOS zip first.
+another is given. <FreeDOS zip> is common/build/dos/freedos.zip unless another is
+given, and common/dos/build.py makes that one.
 
 SPUN has names of its own in the root of a package:
 
@@ -25,11 +26,12 @@ CORE_FILES = ("core.bit", "core2.bit", "core3.bit", "core.cfg", "shell.cfg",
 LIMIT = 4 * 1024 * 1024         # of a package on SPUN
 
 core = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else TOP / "core" / "build" / "out"
+dos = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else TOP / "common" / "build" / "dos" / "freedos.zip"
 text = (TOP / "core" / "core.ini").read_text()
 version = re.search(r"^version = (\S+)$", text, re.M)[1]
 
 files = {f"pcxt.core/{name}": core / name for name in CORE_FILES}
-files["bootdrive.zip"] = TOP / "build" / "dos" / "freedos.zip"
+files["bootdrive.zip"] = dos
 files["README.TXT"] = HERE / "README.TXT"
 missing = [str(path) for path in files.values() if not path.is_file()]
 if missing:

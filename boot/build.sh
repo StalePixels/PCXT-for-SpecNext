@@ -6,6 +6,6 @@
 set -e
 mkdir -p build/boot
 ${NASM:-nasm} -f bin -i boot/ -i upstream/freedos-kernel/boot/ -i upstream/freedos-kernel/hdr/ \
-  -DXCPU=86 -Werror -o build/boot/boot32lb86.bin boot/boot32lb86.asm
-${NASM:-nasm} -f bin -i boot/ -Werror -o build/boot/bootrom.bin boot/bootrom.asm
+  -i common/boot/ -DXCPU=86 -Werror -o build/boot/boot32lb86.bin boot/boot32lb86.asm
+${NASM:-nasm} -f bin -i boot/ -i common/boot/ -Werror -o build/boot/bootrom.bin boot/bootrom.asm
 python3 boot/mkrom.py upstream/pcxt/HW/common/xtide.hex build/boot/bootrom.bin boot/xtide_boot.hex

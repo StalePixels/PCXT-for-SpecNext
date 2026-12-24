@@ -1,6 +1,6 @@
 # Design notes
 
-These are the limits that the PC works within, and the reason for each one. The README says how to build it, `boot/README.md` how it boots, and `dos/README.md` what is on the card.
+These are the limits that the PC works within, and the reason for each one. The README says how to build it, `boot/README.md` how it boots, and `common/dos/README.md` what is on the card.
 
 Facts about the Next's boards, the FPGA tools and the shell are in the README of `framework/`.
 
@@ -107,4 +107,4 @@ These pages are part of the PC's RAM. `rtl/start_sequencer.v` takes what it need
 
 ## Submodules
 
-`framework/` and `upstream/` are never edited here. To change the shell, change it in its own repository, prove it there, and then move the pin of `framework/` to that commit. A changed upstream file gets its own version in `rtl/`, and `core/core.ini` names that one.
+`common/`, `framework/` and `upstream/` are never edited here. To change the shell, change it in its own repository, prove it there, and then move the pin of `framework/` to that commit. A changed upstream file gets its own version in `rtl/`, and `core/core.ini` names that one.

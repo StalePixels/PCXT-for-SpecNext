@@ -7,3 +7,6 @@
 [submodule "framework"]
 	path = framework
 	url = https://github.com/StalePixels/next-fpga-framework.git
+[submodule "common"]
+	path = common
+	url = https://github.com/StalePixels/dos-for-SpecNext.git

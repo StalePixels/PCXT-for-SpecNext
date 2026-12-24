@@ -29,9 +29,9 @@ git clone --recurse-submodules https://github.com/StalePixels/PCXT-for-SpecNext.
 | `core/` | `core.ini`, the build description with the source list, and the timing constraints of the PC |
 | `rtl/` | The PC. `config.vh` has the build options |
 | `boot/` | The ROM that starts FreeDOS from the SD card, and the script that writes the ROM files |
-| `dos/` | The script that makes the FreeDOS zip for the SD card |
 | `spun/` | The script that makes the package for SPUN, the Next's package manager |
 | `docs/` | `design.md`: the limits of the design, with the reasons |
+| `common/` | Submodule with the FreeDOS files and the FAT32 boot code, never edited here |
 | `framework/` | Submodule with the shell, never edited here |
 | `upstream/` | Submodules, never edited here |
 
@@ -63,7 +63,7 @@ The core's folder on the card is `/machines/pcxt/`. Copy the contents of `core/b
 | `shell.cfg` | The shell's settings for the menu |
 | `CREDITS.TXT`, `NOTICES.TXT` | The authors and licences of the parts. Keep them with the bitstreams |
 
-`dos/build.py` makes `build/dos/freedos.zip`. Extract it into the root of the card, and the PC starts FreeDOS from it. `boot/README.md` says which cards the PC can start from, and `dos/README.md` says what is in the zip.
+`common/dos/build.py` makes `common/build/dos/freedos.zip`. Extract it into the root of the card, and the PC starts FreeDOS from it. `boot/README.md` says which cards the PC can start from, and [`common/dos/README.md`](https://github.com/StalePixels/dos-for-SpecNext/blob/main/dos/README.md) says what is in the zip.
 
 DOS runs from the Next's own SD card, as drive C, and sees all the files on it.
 

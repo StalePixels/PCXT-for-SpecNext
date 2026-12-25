@@ -1,9 +1,9 @@
 [submodule "upstream/pcxt"]
 	path = upstream/pcxt
-	url = https://github.com/StalePixels/PCXT_Xilinx_Spartan_6.git
+	url = https://github.com/StalePixels/pcxt-chipset-for-SpecNext.git
 [submodule "upstream/freedos-kernel"]
 	path = upstream/freedos-kernel
-	url = https://github.com/StalePixels/kernel.git
+	url = https://github.com/StalePixels/freedos-kernel-for-SpecNext.git
 [submodule "framework"]
 	path = framework
 	url = https://github.com/StalePixels/next-fpga-framework.git

@@ -35,7 +35,7 @@ git clone --recurse-submodules https://github.com/StalePixels/PCXT-for-SpecNext.
 | `framework/` | Submodule with the shell, never edited here |
 | `upstream/` | Submodules, never edited here |
 
-`upstream/pcxt` is [PCXT for Spartan-6](https://github.com/spark2k06/PCXT_Xilinx_Spartan_6), from the branch `specnext` of [our fork](https://github.com/StalePixels/PCXT_Xilinx_Spartan_6). The fork has the version of `Peripherals.v` for the Next. `upstream/freedos-kernel` is the [FreeDOS kernel](https://github.com/FDOS/kernel), from the same branch of [our fork](https://github.com/StalePixels/kernel), which adds a boot sector for the 8086.
+`upstream/pcxt` is [PCXT for Spartan-6](https://github.com/spark2k06/PCXT_Xilinx_Spartan_6), from the branch `specnext` of [our fork](https://github.com/StalePixels/pcxt-chipset-for-SpecNext). The fork has the version of `Peripherals.v` for the Next. `upstream/freedos-kernel` is the [FreeDOS kernel](https://github.com/FDOS/kernel), from the same branch of [our fork](https://github.com/StalePixels/freedos-kernel-for-SpecNext), which adds a boot sector for the 8086.
 
 The build options are in two files, `rtl/config.vh` and `upstream/pcxt/HW/KFPC-XT/HDL/config.vh`, because the tools look for the file beside the source that includes it. Keep them the same.
 

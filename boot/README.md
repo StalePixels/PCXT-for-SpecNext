@@ -59,7 +59,7 @@ The pages have to be below 16. The original board has a floating address line, s
 
 ## The boot sector
 
-`boot32lb86.asm` is FreeDOS's FAT32 LBA boot sector for the 8086. FreeDOS's own version needs a 386. The PC does not need it on an SD card with the boot ROM in the PC. It is for a disk that has to boot on an 8088 with only an XTIDE BIOS.
+`upstream/freedos-kernel/boot/boot32lb86.asm` is FreeDOS's FAT32 LBA boot sector for the 8086. FreeDOS's own version needs a 386. The PC does not need it on an SD card with the boot ROM in the PC. It is for a disk that has to boot on an 8088 with only an XTIDE BIOS.
 
 `boot/build.sh` makes it too, as `build/boot/boot32lb86.bin`. The boot sector and the ROM share their FAT32 code, `common/boot/fat32lba.inc`.
 

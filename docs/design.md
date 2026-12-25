@@ -79,7 +79,7 @@ A write lasts 40 ns. The address and the chip select change at its start, write 
 
 The start sequencer looks for SRAM above 1 MB and turns EMS on only when it is there.
 
-Both ROMs are in the SRAM, and `rtl/Peripherals.v` refuses writes to them. It checks the SRAM address and not the CPU address, because the Tandy page registers can map B8000h into the ROM areas.
+Both ROMs are in the SRAM, and `Peripherals.v` in `upstream/pcxt/HW/KFPC-XT/HDL/` refuses writes to them. It checks the SRAM address and not the CPU address, because the Tandy page registers can map B8000h into the ROM areas.
 
 ### Pages that the Next firmware fills
 
@@ -107,4 +107,4 @@ These pages are part of the PC's RAM. `rtl/start_sequencer.v` takes what it need
 
 ## Submodules
 
-`common/`, `framework/` and `upstream/` are never edited here. To change the shell, change it in its own repository, prove it there, and then move the pin of `framework/` to that commit. A changed upstream file gets its own version in `rtl/`, and `core/core.ini` names that one.
+`common/`, `framework/` and `upstream/` are never edited here. To change the shell, change it in its own repository, prove it there, and then move the pin of `framework/` to that commit. A changed upstream file goes to the branch `specnext` of our fork of its project, and the pin in `upstream/` moves to that commit.

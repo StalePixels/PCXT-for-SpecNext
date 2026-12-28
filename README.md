@@ -29,6 +29,7 @@ git clone --recurse-submodules https://github.com/StalePixels/PCXT-for-SpecNext.
 | `core/` | `core.ini`, the build description with the source list, and the timing constraints of the PC |
 | `rtl/` | The parts of the PC that this project adds. `config.vh` has the build options |
 | `boot/` | The ROM that starts FreeDOS from the SD card, and the script that writes the ROM files |
+| `art/` | The core's picture in the Next's core menu, and the script that draws it (it needs Pillow) |
 | `spun/` | The script that makes the package for SPUN, the Next's package manager |
 | `docs/` | `design.md`: the limits of the design, with the reasons |
 | `common/` | Submodule with the FreeDOS files and the FAT32 boot code, never edited here |

@@ -22,7 +22,7 @@ import zipfile
 HERE = pathlib.Path(__file__).resolve().parent
 TOP = HERE.parent
 CORE_FILES = ("core.bit", "core2.bit", "core3.bit", "core.cfg", "shell.cfg",
-              "xtide.bin", "pcbios.bin", "CREDITS.TXT", "NOTICES.TXT")
+              "xtide.bin", "pcbios.bin", "CREDITS.TXT", "NOTICES.TXT", "core.nxi")
 LIMIT = 4 * 1024 * 1024         # of a package on SPUN
 
 core = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else TOP / "core" / "build" / "out"
